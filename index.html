@@ -32,14 +32,19 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 @keyframes beatButton{50%{transform:scale(1.035);box-shadow:inset 0 1px 6px #fff6,0 0 36px #ff4d8875}}
 #open:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,#fff3,transparent 65%);animation:shine 4s infinite}
 @keyframes shine{0%{transform:translateX(-110%)}55%,100%{transform:translateX(110%)}}
-small,#hint{display:block;color:#ffcce09c;font-size:13px;margin-top:15px}
-#again,#hint,#read{position:absolute;opacity:0;transition:opacity .55s;pointer-events:none}
+small{display:block;color:#ffcce09c;font-size:13px;margin-top:15px}
+#again,#theme,#read{position:absolute;opacity:0;transition:opacity .55s;pointer-events:none}
 #again{right:4px;top:4px;width:44px;height:44px;font-size:23px;color:#ffb3c6}
 .play #again{opacity:.56;pointer-events:auto}
-#hint{bottom:5%}
-.full #hint{opacity:1;animation:appear 1s}
+
+#theme{top:4px;left:4px;width:44px;height:44px}
+.play #theme{opacity:.73;pointer-events:auto}
+#theme:before{content:"";display:block;margin:auto;width:15px;height:15px;border-radius:50%;border:1px solid #fff9;background:radial-gradient(circle at 32% 24%,white,var(--light) 23%,var(--accent) 75%);box-shadow:0 0 12px var(--accent)}
+.play #again{color:var(--light)}
+#title{position:absolute;pointer-events:none;font-size:min(21vw,19vh,116px);font-weight:650;letter-spacing:-.035em;line-height:1.4;padding:.35em;color:#fff7fc;text-shadow:0 0 .14em var(--light),0 0 .52em var(--accent),0 0 1em var(--accent);opacity:0}
+.play #read{color:var(--light);text-shadow:0 0 14px var(--accent)}
 #read{top:9%;font-size:clamp(15px,5vw,26px);text-shadow:0 0 14px #ff85b3;transition:opacity .25s}
-@media(max-height:520px){#read{top:1%}#hint{bottom:1%}}
+@media(max-height:520px){#read{top:1%}}
 </style>
 </head>
 <body>
@@ -77,7 +82,8 @@ small,#hint{display:block;color:#ffcce09c;font-size:13px;margin-top:15px}
 <div id="invite"><button id="open" disabled>открыть для тебя 💌</button><small>нажми, чтобы раскрыть</small></div>
 </section>
 <button id="again" hidden aria-label="Собрать сердце заново">↻</button>
-<div id="read" aria-live="polite"></div><div id="hint">тапни в любом месте ✨</div>
+<div id="read" aria-live="polite"></div><div id="title" aria-live="polite"></div>
+<button id="theme" hidden aria-label="Сменить тему"></button>
 </main>
 <canvas id="fx"></canvas>
 <script>
@@ -184,7 +190,31 @@ const phrases=`моя нежиночка
 моя ненаглядушка ❤️`.split('\n');
 const $=s=>document.querySelector(s), main=$('main'), intro=$('#intro'), openBtn=$('#open'), again=$('#again'), label=$('#read');
 const sky=$('#sky').getContext('2d'),ctx=$('#fx').getContext('2d');
-const colors=['#ff85b3','#ffb3c6','#fff0f6','#ff4d88','#ffd6e0'];
+
+const titleNode=$('#title'),themeButton=$('#theme');
+const themes=[
+ ['клубничный неон',['#ff85b3','#ffb3c6','#fff0f6','#ff4d88','#ffd6e0'],'#14091a','#26102b','#d9a7ff','#ffe1b9'],
+ ['лавандовая ночь',['#cd9fff','#e4c4ff','#fffaff','#aa84ff','#e6dcff'],'#0e0a20','#281841','#a8beff','#f8eaff'],
+ ['персиковый закат',['#ffb680','#ffd19e','#fff5df','#ff786f','#ffdda9'],'#1b0b15','#391b22','#ffd273','#ffe48e']
+];
+let theme=0,colors=themes[0][1],opening=null,drag=null,trail=[],lastTime=0;
+function palette(next){
+ theme=next;
+ const [name,tones,edge,center]=themes[next];
+ colors=tones;
+ main.style.setProperty('--light',tones[1]);main.style.setProperty('--accent',tones[3]);
+ themeButton.setAttribute('aria-label',name+'. Сменить тему');
+ if(next||started!==null){
+ document.body.style.background='radial-gradient(ellipse closest-side,'+center+',transparent),'+edge;
+ document.documentElement.style.backgroundColor=edge;
+ attempt(()=>tg.setHeaderColor(edge));attempt(()=>tg.setBackgroundColor(edge));
+ }
+ for(const o of words){
+ o.skins[next]??=sprite(o.text,colors[o.tone],o.width,o.height);
+ Object.assign(o,o.skins[next]);
+ }
+}
+
 const {sin,cos,PI,random,min,max,hypot,exp}=Math, pick=()=>colors[Math.floor(random()*5)];
 let tg,w,h,cx,cy,size,dpr,started=null,complete=false,words=[],bursts=[],hide,resizeID;
 function attempt(fn){try{fn()}catch{}}
@@ -212,7 +242,7 @@ function resize(){
  for(const c of [sky,ctx]){
  c.canvas.style.height=h+'px';c.canvas.width=Math.round(w*dpr);c.canvas.height=Math.round(h*dpr);c.setTransform(dpr,0,0,dpr,0,0);
  }
- if(started!==null)layout();
+ if(started!==null||opening!==null)layout();
 }
 addEventListener('resize',schedule);window.visualViewport?.addEventListener('resize',schedule);
 document.querySelector('script[src]').addEventListener('load',telegram);
@@ -242,7 +272,7 @@ function sprite(text,color,width,height){
  return {el,sw:el.width/px,sh:el.height/px};
 }
 function layout(){
- words=[];
+ const prior=new Map(words.map(o=>[o.id,o]));words=[];
  const rows=26,step=size*.94/rows;
  ctx.font='600 100px system-ui,sans-serif';
  for(let j=0;j<rows;j++){
@@ -260,7 +290,9 @@ function layout(){
  line.forEach((text,i)=>{
  const width=(span-gap*(n-1))*widths[i]/total,x=cursor+width/2,y=(f-.5)*step*rows;
  const height=min(step*.75,width/5.8);
- words.push({text,x,y,...sprite(text,pick(),width,height),phase:random()*6.28,order:f+.18*x/size+.13*random(),hit:-10000});
+ const id=words.length,prev=prior.get(id),tone=prev?.tone??Math.floor(random()*5);
+ const skins=[];skins[theme]=sprite(text,colors[tone],width,height);
+ words.push({text,id,x,y,width,height,skins,tone,...skins[theme],phase:prev?.phase??random()*6.28,order:prev?.order??(f+.18*x/size+.13*random()),ox:0,oy:0,vx:0,vy:0});
  cursor+=width+gap;
  });
  }
@@ -275,30 +307,30 @@ function star(c,x,y,r){
  c.quadraticCurveTo(x-r*.1,y-r*.1,x,y-r);c.fill();
 }
 function glow(c,x,y,r,color){
- const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,'#ff508800');
+ const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,(theme?colors[3]:'#ff5088')+'00');
  c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2);
 }
 function background(t){
  sky.clearRect(0,0,w,h);
  sky.globalAlpha=.82+.16*sin(t*1.3);
- glow(sky,cx,cy,size*.79,'#e739881f');
+ glow(sky,cx,cy,size*.79,theme?colors[3]+'28':'#e739881f');
  dust.forEach(({x,y,r,v,p},i)=>{
  const a=x*w+sin(t*.45+p)*9,b=((y-t*v)%1+1)%1*h;
- sky.globalAlpha=.35+.32*sin(t*1.4+p);sky.fillStyle=i%3?'#ff9dbf':'#d9a7ff';
+ sky.globalAlpha=.35+.32*sin(t*1.4+p);sky.fillStyle=i%3?(theme?colors[1]:'#ff9dbf'):themes[theme][4];
  if(i%8===0)star(sky,a,b,r*3.6);
  else{sky.beginPath();sky.arc(a,b,r,0,PI*2);sky.fill()}
  });
  sky.globalAlpha=1;
 }
 function burst(x,y,count){
- bursts.push({x,y,time:performance.now(),bits:Array.from({length:count},(_,i)=>({a:random()*PI*2,r:35+random()*96,s:3+random()*5,color:i%2?pick():'#ffe1b9'}))});
+ bursts.push({x,y,time:performance.now(),bits:Array.from({length:count},(_,i)=>({a:random()*PI*2,r:35+random()*96,s:3+random()*5,color:i%2?pick():themes[theme][5]}))});
  if(bursts.length>6)bursts.shift();
 }
 function fireworks(now){
  bursts=bursts.filter(b=>now-b.time<1050);
  for(const b of bursts){
  const f=max(0,(now-b.time)/1050),k=1-(1-f)**3;
- ctx.globalAlpha=(1-f)**2;glow(ctx,b.x,b.y,80+60*f,'#ff85b390');
+ ctx.globalAlpha=(1-f)**2;glow(ctx,b.x,b.y,80+60*f,colors[0]+'90');
  ctx.globalAlpha=1-f*f;
  b.bits.forEach(({a,r,s,color},i)=>{
  const x=b.x+cos(a)*r*k,y=b.y+sin(a)*r*k-36*f+26*f*f;
@@ -310,31 +342,93 @@ function fireworks(now){
  }
  ctx.globalAlpha=1;
 }
-function heart(now){
- const t=now-started;
- if(t>=12000&&!complete){complete=true;main.classList.add('full')}
- const beat=(t-12000)%2200;
+// Время титров включает отдельные участки появления, паузы и растворения.
+function titles(now){
+ const elapsed=now-opening-320;
+ if(elapsed<0)return;
+ const second=elapsed>=2040;
+ const t=second?elapsed-2040:elapsed;
+ const hold=second?1200:1100;
+ const fade=min(1,max(0,(t-440-hold)/500)),rise=min(1,t/440);
+ const value=second?'моя...':'ты';
+ if(titleNode.textContent!==value)titleNode.textContent=value;
+ const style=titleNode.style;
+ style.opacity=rise*rise*(3-2*rise)*(1-fade*fade*(3-2*fade));
+ style.transform='scale('+(1-.24*(1-rise)**3+.05*t/2100+.12*fade)+')';
+ style.filter='blur('+(6*(1-rise)**2+14*fade*fade)+'px)';
+ if(second&&fade===1){
+ titleNode.hidden=true;opening=null;started=now;
+ burst(cx,cy,40);
+ }
+}
+// Затухающая пружина, шаг ограничен при пропуске кадров.
+function spring(o,x,y,dt){
+ let tx=0,ty=0;
+ if(drag){
+ const dx=x-drag.x,dy=y-drag.y,d=hypot(dx,dy),radius=min(115,size*.27);
+ if(d<radius){
+ const force=min(36,size*.09)*(1-d/radius)**2;
+ tx=force*(d>1?dx/d:cos(o.phase));ty=force*(d>1?dy/d:sin(o.phase));
+ }
+ }
+ for(let left=dt;left>0;left-=1/120){
+ const step=min(left,1/120);
+ o.vx+=((tx-o.ox)*260-18*o.vx)*step;o.vy+=((ty-o.oy)*260-18*o.vy)*step;
+ o.ox+=o.vx*step;o.oy+=o.vy*step;
+ }
+}
+function heart(now,dt){
+ const t=now-started,age=t-12000;
+ complete=age>=0;
+ const beat=age%2200;
  const scale=complete?1+.028*exp(-(((beat-400)/160)**2))+.016*exp(-(((beat-780)/145)**2)):1;
+ const sweep=(age%4650)/2200,amp=min(2,size*.0039);
+ if(t<800){ctx.globalAlpha=(1-t/800)**2;glow(ctx,cx,cy,size*.55,colors[1]+'a8');ctx.globalAlpha=1}
  for(const o of words){
  const u=min(1,(t-o.delay)/2000);
  if(u<=0)continue;
- const k=1-(1-u)**3,arc=sin(u*PI)*(1-u)*size*.19;
- let x=cx+o.x*k*scale+arc*cos(o.phase),y=cy+o.y*k*scale+arc*sin(o.phase);
- const dt=(now-o.hit)/1000;
- if(dt>=0&&dt<1){const bounce=sin(dt*16)*exp(-dt*5);x+=bounce*o.dx;y+=bounce*o.dy}
- o.px=x;o.py=y;
- const z=scale*(.22+.78*k);
- ctx.globalAlpha=min(1,u*3);
- ctx.drawImage(o.el,x-o.sw*z/2,y-o.sh*z/2,o.sw*z,o.sh*z);
+ const a=o.phase,q=t*.001*(1.18+.36*cos(a))+a;
+ const k=1+(u-1)**2*(2.84*u-1);
+ const arc=sin(PI*u)*(1-u)*size*.165;
+ const diff=sweep-(.5-.61*o.y/size+.25*o.x/size);
+ const wave=complete&&Math.abs(diff)<.23?exp(-175*diff*diff):0;
+ const baseX=cx+o.x*k*scale+arc*cos(a+u*2.1)+amp*sin(q)*u;
+ const baseY=cy+o.y*k*scale+arc*(sin(a+u*2)-.64)+amp*u*(.9*cos(q*1.12+a)-1.65*wave);
+ if(drag||Math.abs(o.vx)+Math.abs(o.vy)+Math.abs(o.ox)+Math.abs(o.oy)>.01)spring(o,baseX,baseY,dt);
+ const z=scale*(.22+.78*k+.028*wave),sw=o.sw*z,sh=o.sh*z;
+ const x=o.px=max(sw/2,min(w-sw/2,baseX+o.ox)),y=o.py=max(sh/2,min(h-sh/2,baseY+o.oy));
+ ctx.globalAlpha=min(1,u*3)*min(1,.901+.095*sin(q*1.35)+wave*.22);
+ ctx.drawImage(o.el,x-sw/2,y-sh/2,sw,sh);
+ if(wave>.02){
+ ctx.globalCompositeOperation='lighter';ctx.globalAlpha=wave*.72;
+ ctx.drawImage(o.el,x-sw/2,y-sh/2,sw,sh);
+ ctx.globalCompositeOperation='source-over';
+ }
+ }
+ ctx.globalAlpha=1;
+}
+function sparkleTrail(now){
+ while(trail.length&&now-trail[0].time>670)trail.shift();
+ if(drag){ctx.globalAlpha=.55;glow(ctx,drag.x,drag.y,52,colors[0]+'99')}
+ for(const p of trail){
+ const f=max(0,(now-p.time)/670),r=p.r*(1-f);
+ const x=p.x+p.dx*f,y=p.y-f*p.dy;
+ ctx.globalAlpha=(1-f)**1.6;ctx.fillStyle=p.color;
+ if(p.heart){
+ ctx.save();ctx.translate(x,y);ctx.scale(r,r);
+ ctx.beginPath();ctx.moveTo(0,1);ctx.bezierCurveTo(-2,-.4,-.7,-1.5,0,-.65);ctx.bezierCurveTo(.7,-1.5,2,-.4,0,1);ctx.fill();ctx.restore();
+ }else star(ctx,x,y,r*1.4);
  }
  ctx.globalAlpha=1;
 }
 let last=-100,dirty=false;
 function frame(now){
+ const dt=min(.05,max(0,(now-lastTime)/1000));lastTime=now;
  if(now-last>=32){background(now/1000);last=now}
+ if(opening!==null)titles(now);
  if(started!==null||bursts.length||dirty){
  ctx.clearRect(0,0,w,h);dirty=bursts.length>0;
- if(started!==null)heart(now);
+ if(started!==null){heart(now,dt);sparkleTrail(now)}
  fireworks(now);
  }
  requestAnimationFrame(frame);
@@ -342,39 +436,57 @@ function frame(now){
 requestAnimationFrame(frame);
 function vibrate(){attempt(()=>tg.HapticFeedback.impactOccurred('light'))}
 function start(){
- vibrate();complete=false;main.classList.remove('full');label.style.opacity=0;
- layout();started=performance.now();again.hidden=false;main.classList.add('play');
+ vibrate();complete=false;drag=null;trail.length=0;clearTimeout(hide);label.style.opacity=0;
+ started=null;opening=performance.now();titleNode.hidden=false;titleNode.style.opacity=0;
+ words=[];layout();again.hidden=themeButton.hidden=false;main.classList.add('play');dirty=true;
 }
 function interact(e){
- if(e.button>0)return;
- if(again.contains(e.target)){start();return}
+ if(e.button>0||e.isPrimary===false)return;
+ if(again.contains(e.target)){bursts=[];start();return}
+ if(themeButton.contains(e.target)){vibrate();palette((theme+1)%themes.length);return}
+ if(opening!==null)return;
  if(started===null){
  if(openBtn.disabled||!intro.contains(e.target))return;
  const b=openBtn.getBoundingClientRect();
  burst(b.left+b.width/2,b.top+b.height/2,34);
- intro.classList.add('done');setTimeout(()=>intro.hidden=true,720);start();return;
+ intro.classList.add('done');setTimeout(()=>intro.hidden=true,720);palette(0);start();return;
  }
- const x=e.clientX,y=e.clientY,now=performance.now();
+ const x=e.clientX,y=e.clientY;
  vibrate();burst(x,y,17);
+ if(e.pointerId!==undefined){
+ drag={id:e.pointerId,x,y,lx:x,ly:y};
+ attempt(()=>main.setPointerCapture(e.pointerId));
+ }
  let best=Infinity,nearest;
  for(const o of words){
  if(o.px===undefined)continue;
  const dx=o.px-x,dy=o.py-y,d=hypot(dx,dy);
  const score=hypot(max(0,Math.abs(dx)-o.sw*.43),dy);
  if(score<best){nearest=o;best=score}
- const radius=size*.31;
- if(d<radius){
- const force=20*(1-d/radius)/max(1,d);
- o.hit=now+d*1.35;o.dx=dx*force;o.dy=dy*force;
- }
+ const force=185*max(0,1-d/(size*.31))/max(1,d);
+ o.vx+=dx*force;o.vy+=dy*force;
  }
  if(nearest&&best<size*.14){
  label.textContent=nearest.text;label.style.opacity=1;clearTimeout(hide);
  hide=setTimeout(()=>label.style.opacity=0,1900);
  }
 }
+function move(e){
+ if(!drag||drag.id!==e.pointerId)return;
+ drag.x=e.clientX;drag.y=e.clientY;
+ const dx=drag.x-drag.lx,dy=drag.y-drag.ly,n=min(12,Math.floor(hypot(dx,dy)/6));
+ if(!n)return;
+ const time=performance.now();
+ for(let i=1;i<=n;i++)trail.push({x:drag.lx+dx*i/n,y:drag.ly+dy*i/n,time,dx:random()*32-16,dy:12+random()*36,r:2+random()*4,heart:random()<.3,color:pick()});
+ if(trail.length>64)trail.splice(0,trail.length-64);
+ drag.lx=drag.x;drag.ly=drag.y;
+}
 document.addEventListener('pointerdown',interact);
+document.addEventListener('pointermove',move,{passive:true});
+for(const name of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(name,e=>{if(drag?.id===e.pointerId)drag=null});
+addEventListener('blur',()=>{drag=null});
 document.addEventListener('click',e=>{if(!window.PointerEvent||e.detail===0&&e.target.closest('button'))interact(e)});
+
 </script>
 </body>
 </html>
