@@ -41,7 +41,7 @@ small{display:block;color:#ffcce09c;font-size:13px;margin-top:15px}
 .play #theme{opacity:.73;pointer-events:auto}
 #theme:before{content:"";display:block;margin:auto;width:15px;height:15px;border-radius:50%;border:1px solid #fff9;background:radial-gradient(circle at 32% 24%,white,var(--light) 23%,var(--accent) 75%);box-shadow:0 0 12px var(--accent)}
 .play #again{color:var(--light)}
-#title{position:absolute;pointer-events:none;font-size:min(21vw,19vh,116px);font-weight:650;letter-spacing:-.035em;line-height:1.4;padding:.35em;color:#fff7fc;text-shadow:0 0 .14em var(--light),0 0 .52em var(--accent),0 0 1em var(--accent);opacity:0}
+#title{position:absolute;isolation:isolate;will-change:transform,opacity;backface-visibility:hidden;-webkit-backface-visibility:hidden;transform:translateZ(0);overflow:visible;pointer-events:none;font-size:min(21vw,19vh,116px);font-weight:650;letter-spacing:-.035em;line-height:1.4;padding:.35em;color:#fff7fc;text-shadow:0 0 .1em var(--light),0 0 .32em var(--accent);opacity:0}
 .play #read{color:var(--light);text-shadow:0 0 14px var(--accent)}
 #read{top:9%;font-size:clamp(15px,5vw,26px);text-shadow:0 0 14px #ff85b3;transition:opacity .25s}
 @media(max-height:520px){#read{top:1%}}
@@ -187,7 +187,7 @@ const phrases=`моя нежиночка
 моя любимочка
 моя душечка
 мое чудушко
-моя ненаглядушка ❤️`.split('\n');
+моя ненаглядушка`.split('\n');
 const $=s=>document.querySelector(s), main=$('main'), intro=$('#intro'), openBtn=$('#open'), again=$('#again'), label=$('#read');
 const sky=$('#sky').getContext('2d'),ctx=$('#fx').getContext('2d');
 
@@ -273,7 +273,7 @@ function sprite(text,color,width,height){
 }
 function layout(){
  const prior=new Map(words.map(o=>[o.id,o]));words=[];
- const rows=26,step=size*.94/rows;
+ const rows=26,step=size*.94/rows,segments=[],slots=[];
  ctx.font='600 100px system-ui,sans-serif';
  for(let j=0;j<rows;j++){
  const f=(j+.5)/rows,edges=[];
@@ -284,18 +284,29 @@ function layout(){
  const outer=.5*size*(2*max(...edges)/size)**(1-.48*max(0,(f-.58)/.42)),inner=edges.length===2?min(...edges):0;
  for(const [l,r] of inner>0?[[-outer,-inner],[inner,outer]]:[[-outer,outer]]){
  const span=r-l,n=max(1,Math.round(span/size*6.15)),gap=step*.36;
- const line=Array.from({length:n},(_,i)=>phrases[(words.length+i)%phrases.length]);
+ const line=new Array(n);
+ const space=max(span,step*3.55);
+ segments.push({line,n,span:space,l:-space/2+(l+r)/2,gap,f});
+ for(let i=0;i<n;i++)slots.push({line,i,room:(space-gap*(n-1))/n});
+ }
+ }
+ // Отдаём узкие места коротким фразам, сохраняя весь список.
+ const pool=Array.from({length:slots.length},(_,i)=>phrases[i]??phrases[((i-phrases.length)*19+10)%phrases.length]);
+ const measure=new Map(phrases.map(text=>[text,ctx.measureText(text).width]));
+ pool.sort((a,b)=>measure.get(a)-measure.get(b));
+ slots.sort((a,b)=>a.room-b.room);
+ slots.forEach(({line,i},k)=>line[i]=pool[k]);
+ for(const {line,n,span,l,gap,f} of segments){
  const widths=line.map(s=>ctx.measureText(s).width**.78),total=widths.reduce((a,b)=>a+b);
  let cursor=l;
  line.forEach((text,i)=>{
  const width=(span-gap*(n-1))*widths[i]/total,x=cursor+width/2,y=(f-.5)*step*rows;
- const height=min(step*.75,width/5.8);
+ const height=max(step*.75,min(9,step*.81));
  const id=words.length,prev=prior.get(id),tone=prev?.tone??Math.floor(random()*5);
  const skins=[];skins[theme]=sprite(text,colors[tone],width,height);
  words.push({text,id,x,y,width,height,skins,tone,...skins[theme],phase:prev?.phase??random()*6.28,order:prev?.order??(f+.18*x/size+.13*random()),ox:0,oy:0,vx:0,vy:0});
  cursor+=width+gap;
  });
- }
  }
  words.sort((a,b)=>a.order-b.order);
  words.forEach((o,i)=>o.delay=10000*i/(words.length-1));
@@ -354,8 +365,7 @@ function titles(now){
  if(titleNode.textContent!==value)titleNode.textContent=value;
  const style=titleNode.style;
  style.opacity=rise*rise*(3-2*rise)*(1-fade*fade*(3-2*fade));
- style.transform='scale('+(1-.24*(1-rise)**3+.05*t/2100+.12*fade)+')';
- style.filter='blur('+(6*(1-rise)**2+14*fade*fade)+'px)';
+ style.transform='translateZ(0) scale('+(1-.24*(1-rise)**3+.05*t/2100+.12*fade)+')';
  if(second&&fade===1){
  titleNode.hidden=true;opening=null;started=now;
  burst(cx,cy,40);
