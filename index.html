@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#14091a">
+<title>для тебя 💌</title>
+<script async src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+html,body,main,canvas{position:fixed;inset:0;margin:0;overflow:hidden;overscroll-behavior:none}
+html{background:#14091a}
+body{height:100vh;height:100dvh;background:radial-gradient(ellipse closest-side,#26102b,transparent),#14091a;color:#fff0f6;font:16px ui-rounded,'SF Pro Rounded',system-ui,-apple-system,'Nunito',sans-serif}
+main{inset:max(env(safe-area-inset-top),var(--t,0px)) max(env(safe-area-inset-right),var(--r,0px)) max(env(safe-area-inset-bottom),var(--b,0px)) max(env(safe-area-inset-left),var(--l,0px));display:grid;place-items:center}
+canvas{pointer-events:none;width:100%;height:100%}
+#intro{text-align:center;width:310px;height:354px;position:absolute;transition:opacity .55s,transform .7s;transform:scale(var(--fit,1));animation:appear .7s;cursor:default}
+#intro.done{opacity:0;transform:scale(.72);pointer-events:none}
+#letter{width:280px;height:220px;animation:float 4s ease-in-out infinite;overflow:visible}
+#seal{transform-origin:140px 119px;animation:beat 2s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(3px) rotate(-5deg)}50%{transform:translateY(-6px) rotate(1deg)}}
+@keyframes beat{50%{transform:scale(1.09)}}
+@keyframes appear{from{opacity:0;translate:0 12px}}
+#loader,#invite{position:absolute;top:248px;width:100%;transition:opacity .38s,transform .5s}
+#track{margin:15px auto 20px;width:218px;padding:2px;border-radius:20px;background:#fff1fa1a;box-shadow:0 0 0 1px #ffcaef3a,inset 0 1px 3px #0d0213}
+#bar{height:5px;border-radius:9px;transform-origin:left;background:linear-gradient(90deg,#ff4d88,#ff92c3,#ffe1c9);box-shadow:0 0 11px #ff589e;animation:fill 2.5s ease-in-out both}
+@keyframes fill{from{transform:scaleX(0)}}
+#status{font-size:14px;color:#ffcadf;transition:opacity .11s}
+#invite,.ready #loader{opacity:0;transform:translateY(8px);pointer-events:none}
+.ready #invite{opacity:1;transform:none;pointer-events:auto}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+#open{position:relative;overflow:hidden;border-radius:40px;padding:16px 32px;font-weight:600;font-size:17px;border:1px solid #ffbadab0;background:linear-gradient(165deg,#ff97bc70,#b7276259 65%,#ff9ab149);box-shadow:inset 0 1px 5px #fff6,0 0 30px #ff4d8852;animation:beatButton 3s infinite}
+@keyframes beatButton{50%{transform:scale(1.035);box-shadow:inset 0 1px 6px #fff6,0 0 36px #ff4d8875}}
+#open:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,#fff3,transparent 65%);animation:shine 4s infinite}
+@keyframes shine{0%{transform:translateX(-110%)}55%,100%{transform:translateX(110%)}}
+small,#hint{display:block;color:#ffcce09c;font-size:13px;margin-top:15px}
+#again,#hint,#read{position:absolute;opacity:0;transition:opacity .55s;pointer-events:none}
+#again{right:4px;top:4px;width:44px;height:44px;font-size:23px;color:#ffb3c6}
+.play #again{opacity:.56;pointer-events:auto}
+#hint{bottom:5%}
+.full #hint{opacity:1;animation:appear 1s}
+#read{top:9%;font-size:clamp(15px,5vw,26px);text-shadow:0 0 14px #ff85b3;transition:opacity .25s}
+@media(max-height:520px){#read{top:1%}#hint{bottom:1%}}
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<main>
+<section id="intro">
+<svg id="letter" viewBox="0 0 280 220" aria-hidden="true">
+<defs>
+<linearGradient id="paper" x2=".3" y2="1"><stop stop-color="#fff5e8"/><stop offset="1" stop-color="#ff95b0"/></linearGradient>
+<linearGradient id="flap" x2=".2" y2="1"><stop stop-color="#fff7ed"/><stop offset="1" stop-color="#ffd1d8"/></linearGradient>
+<radialGradient id="ruby" cx=".38" cy=".22" r=".8"><stop stop-color="#ff94af"/><stop offset=".53" stop-color="#ff467c"/><stop offset="1" stop-color="#bb134e"/></radialGradient>
+<radialGradient id="halo"><stop stop-color="#ff437e" stop-opacity=".54"/><stop offset="1" stop-color="#ff437e" stop-opacity="0"/></radialGradient>
+<path id="star" d="M0-11Q1-1 8 0Q1 1 0 11Q-1 1-8 0Q-1-1 0-11" fill="#ffe2ba"/>
+<path id="love" d="M0 7C-5 3-11-1-8-6Q-5-10 0-6Q5-10 8-6C11-1 5 3 0 7" fill="#ff85b3"/>
+</defs>
+<ellipse cx="140" cy="116" rx="166" ry="132" fill="url(#halo)"/>
+<g style="filter:drop-shadow(0 5px 15px #ff4d885e)">
+<rect x="53" y="60" width="174" height="114" rx="14" fill="url(#paper)" stroke="#ffbdcd" stroke-width="2"/>
+<path d="M55 166L131 107Q140 99 149 107L225 166Q222 174 212 174H68Q58 174 55 166" fill="url(#paper)" stroke="#ffdee0" stroke-width="1.5"/>
+<path d="M54 72L129 132Q140 140 151 132L226 72Q224 60 212 60H68Q56 60 54 72" fill="#df5374" opacity=".4"/>
+<path d="M54 69L129 125Q140 133 151 125L226 69Q223 60 212 60H68Q57 60 54 69" fill="url(#flap)" stroke="#fff2ee" stroke-width="2"/>
+<g id="seal" style="filter:drop-shadow(0 4px 4px #be144e80)">
+<path d="M140 145C133 140 107 125 114 108C119 96 133 96 140 105C150 93 165 99 167 111C170 125 151 138 140 145" fill="url(#ruby)" stroke="#ff9bb2" stroke-width="1.6"/>
+<path d="M120 113Q121 105 129 105" stroke="#fff4ed" stroke-width="4" fill="none" stroke-linecap="round"/>
+</g></g>
+<use href="#star" transform="translate(33 85) scale(1.2)"/>
+<use href="#star" transform="translate(216 29) scale(.8)"/>
+<use href="#star" transform="translate(233 170) scale(1.2)"/>
+<use href="#star" transform="translate(88 193) scale(.55)"/>
+<use href="#love" transform="translate(87 33) rotate(-18) scale(.88)"/>
+<use href="#love" transform="translate(250 99) rotate(20) scale(.66)"/>
+<use href="#love" transform="translate(31 149) rotate(-20) scale(.47)"/>
+</svg>
+<div id="loader"><div id="track"><div id="bar"></div></div><div id="status" aria-live="polite">собираю самые теплые слова...</div></div>
+<div id="invite"><button id="open" disabled>открыть для тебя 💌</button><small>нажми, чтобы раскрыть</small></div>
+</section>
+<button id="again" hidden aria-label="Собрать сердце заново">↻</button>
+<div id="read" aria-live="polite"></div><div id="hint">тапни в любом месте ✨</div>
+</main>
+<canvas id="fx"></canvas>
+<script>
+'use strict';
+const phrases=`моя нежиночка
+моя мурчалочка
+моя зефиринка
+моя ванилюшка
+моя мармеладинка
+моя карамелинка
+моя сахаринка
+моя медовинка
+моя пломбирочка
+моя пастилочка
+моя черничка
+моя земляничка
+моя вишенка
+моя малинка
+моя клубничка
+моя персичка
+моя абрикосинка
+моя мандаринка
+моя сливушка
+моя ягодонька
+моя росиночка
+моя капелька
+моя снежиночка
+моя звездулька
+моя искорочка
+мой светлячок
+моя лунушка
+моя зоренька
+моя радужинка
+мое облачко
+моя жемчужинка
+моя бусиночка
+мой бриллиантик
+мой самоцветик
+моя янтаринка
+моя золотиночка
+моя серебринка
+мой кристаллик
+моя изумрудинка
+мое сокровище
+моя лапулечка
+моя кисюлечка
+моя мурлысенька
+моя котюнечка
+моя зайчулечка
+моя крольчушка
+моя лисюшка
+моя мишуточка
+моя хомячушка
+моя белочка
+моя выдрочка
+мой енотик
+моя пандочка
+моя совушка
+моя синичка
+моя ласточка
+мой воробышек
+мой птенчик
+мой олененочек
+мой тюлененочек
+моя пуговка
+моя помпошка
+моя кисточка
+мое перышко
+моя бархатинка
+моя плюшечка
+мой клубочек
+моя пуховинка
+моя пухляшечка
+моя пушистюшка
+моя пироженка
+моя печенюшка
+моя вафелька
+мой кренделечек
+мой пончик
+моя безешка
+мой пряничек
+моя булоченька
+моя суфлешка
+моя коричневая коричка
+мой колокольчик
+моя ромашечка
+моя незабудочка
+моя фиалочка
+мой лютик
+мой ландышек
+мой лепесточек
+мой цветоченька
+мой бутончик
+моя лавандочка
+моя чудесинка
+моя очаровашечка
+моя улыбашка
+моя радостинка
+мое счастьице
+моя милушенька
+моя любимочка
+моя душечка
+мое чудушко
+моя ненаглядушка ❤️`.split('\n');
+const $=s=>document.querySelector(s), main=$('main'), intro=$('#intro'), openBtn=$('#open'), again=$('#again'), label=$('#read');
+const sky=$('#sky').getContext('2d'),ctx=$('#fx').getContext('2d');
+const colors=['#ff85b3','#ffb3c6','#fff0f6','#ff4d88','#ffd6e0'];
+const {sin,cos,PI,random,min,max,hypot,exp}=Math, pick=()=>colors[Math.floor(random()*5)];
+let tg,w,h,cx,cy,size,dpr,started=null,complete=false,words=[],bursts=[],hide,resizeID;
+function attempt(fn){try{fn()}catch{}}
+function telegram(){
+ if(tg||!window.Telegram?.WebApp)return;
+ tg=window.Telegram.WebApp;
+ for(const [name,arg] of [['ready'],['expand'],['disableVerticalSwipes'],['setHeaderColor','#14091a'],['setBackgroundColor','#14091a']])attempt(()=>tg[name]?.(arg));
+ for(const e of ['viewportChanged','safeAreaChanged','contentSafeAreaChanged'])attempt(()=>tg.onEvent(e,schedule));
+ schedule();
+}
+function schedule(){cancelAnimationFrame(resizeID);resizeID=requestAnimationFrame(resize)}
+function resize(){
+ w=innerWidth;h=min(innerHeight,window.visualViewport?.height||innerHeight,tg?.initData&&tg.viewportHeight||Infinity);
+ document.body.style.height=h+'px';
+ for(const side of ['top','right','bottom','left']){
+ let v=(tg?.safeAreaInset?.[side]||0)+(tg?.contentSafeAreaInset?.[side]||0);
+ if(side==='bottom')v+=innerHeight-h;
+ main.style.setProperty('--'+side[0],v+'px');
+ }
+ const r=main.getBoundingClientRect();
+ cx=r.left+r.width/2;cy=r.top+r.height/2;
+ intro.style.setProperty('--fit',min(1.25,r.width/324,r.height/370));
+ size=max(1,min(r.width*.923,r.height*.79,920));
+ dpr=min(devicePixelRatio||1,Math.sqrt(4600000/(w*h)));
+ for(const c of [sky,ctx]){
+ c.canvas.style.height=h+'px';c.canvas.width=Math.round(w*dpr);c.canvas.height=Math.round(h*dpr);c.setTransform(dpr,0,0,dpr,0,0);
+ }
+ if(started!==null)layout();
+}
+addEventListener('resize',schedule);window.visualViewport?.addEventListener('resize',schedule);
+document.querySelector('script[src]').addEventListener('load',telegram);
+telegram();resize();
+for(const event of ['contextmenu','selectstart','touchmove','gesturestart','dblclick','dragstart'])document.addEventListener(event,e=>e.preventDefault(),{passive:false});
+const statusEl=$('#status');
+['добавляю щепотку нежности...','упаковываю всё в одно сердце...','готово ✨'].forEach((s,i)=>setTimeout(()=>{
+ statusEl.style.opacity=0;setTimeout(()=>{statusEl.textContent=s;statusEl.style.opacity=1},115)
+},690+i*705));
+setTimeout(()=>{intro.classList.add('ready');openBtn.disabled=false},2530);
+
+// Пересечения горизонтальных строк с параметрическим контуром.
+const curve=[];
+for(let i=0;i<=800;i++){
+ const a=i*PI/800;
+ curve.push([.5*sin(a)**3,(-13*cos(a)+5*cos(2*a)+2*cos(3*a)+cos(4*a)+11.924)/28.924]);
+}
+function sprite(text,color,width,height){
+ const el=document.createElement('canvas'),c=el.getContext('2d');
+ const px=min(4,max(2,dpr*1.25)),pad=height*.42;
+ el.width=Math.ceil((width+2*pad)*px);el.height=Math.ceil((height+2*pad)*px);
+ c.scale(px,px);c.font='600 '+height+'px system-ui,sans-serif';
+ c.textAlign='center';c.textBaseline='middle';c.fillStyle=color;
+ c.shadowColor=color;c.shadowBlur=height*px*.32;
+ c.translate(el.width/px/2,el.height/px/2);
+ c.scale(width/c.measureText(text).width,1);c.fillText(text,0,-height*.05);
+ return {el,sw:el.width/px,sh:el.height/px};
+}
+function layout(){
+ words=[];
+ const rows=26,step=size*.94/rows;
+ ctx.font='600 100px system-ui,sans-serif';
+ for(let j=0;j<rows;j++){
+ const f=(j+.5)/rows,edges=[];
+ for(let k=1;k<curve.length;k++){
+ const [a,b]=curve[k-1],[x,y]=curve[k];
+ if((b<=f)!==(y<=f))edges.push((a+(x-a)*(f-b)/(y-b))*size);
+ }
+ const outer=.5*size*(2*max(...edges)/size)**(1-.48*max(0,(f-.58)/.42)),inner=edges.length===2?min(...edges):0;
+ for(const [l,r] of inner>0?[[-outer,-inner],[inner,outer]]:[[-outer,outer]]){
+ const span=r-l,n=max(1,Math.round(span/size*6.15)),gap=step*.36;
+ const line=Array.from({length:n},(_,i)=>phrases[(words.length+i)%phrases.length]);
+ const widths=line.map(s=>ctx.measureText(s).width**.78),total=widths.reduce((a,b)=>a+b);
+ let cursor=l;
+ line.forEach((text,i)=>{
+ const width=(span-gap*(n-1))*widths[i]/total,x=cursor+width/2,y=(f-.5)*step*rows;
+ const height=min(step*.75,width/5.8);
+ words.push({text,x,y,...sprite(text,pick(),width,height),phase:random()*6.28,order:f+.18*x/size+.13*random(),hit:-10000});
+ cursor+=width+gap;
+ });
+ }
+ }
+ words.sort((a,b)=>a.order-b.order);
+ words.forEach((o,i)=>o.delay=10000*i/(words.length-1));
+}
+const dust=Array.from({length:80},(_,i)=>({x:random(),y:random(),r:.55+random()*1.2,v:.006+random()*.017,p:i*7.41}));
+function star(c,x,y,r){
+ c.beginPath();c.moveTo(x,y-r);c.quadraticCurveTo(x+r*.1,y-r*.1,x+r*.75,y);
+ c.quadraticCurveTo(x+r*.1,y+r*.1,x,y+r);c.quadraticCurveTo(x-r*.1,y+r*.1,x-r*.75,y);
+ c.quadraticCurveTo(x-r*.1,y-r*.1,x,y-r);c.fill();
+}
+function glow(c,x,y,r,color){
+ const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,'#ff508800');
+ c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2);
+}
+function background(t){
+ sky.clearRect(0,0,w,h);
+ sky.globalAlpha=.82+.16*sin(t*1.3);
+ glow(sky,cx,cy,size*.79,'#e739881f');
+ dust.forEach(({x,y,r,v,p},i)=>{
+ const a=x*w+sin(t*.45+p)*9,b=((y-t*v)%1+1)%1*h;
+ sky.globalAlpha=.35+.32*sin(t*1.4+p);sky.fillStyle=i%3?'#ff9dbf':'#d9a7ff';
+ if(i%8===0)star(sky,a,b,r*3.6);
+ else{sky.beginPath();sky.arc(a,b,r,0,PI*2);sky.fill()}
+ });
+ sky.globalAlpha=1;
+}
+function burst(x,y,count){
+ bursts.push({x,y,time:performance.now(),bits:Array.from({length:count},(_,i)=>({a:random()*PI*2,r:35+random()*96,s:3+random()*5,color:i%2?pick():'#ffe1b9'}))});
+ if(bursts.length>6)bursts.shift();
+}
+function fireworks(now){
+ bursts=bursts.filter(b=>now-b.time<1050);
+ for(const b of bursts){
+ const f=max(0,(now-b.time)/1050),k=1-(1-f)**3;
+ ctx.globalAlpha=(1-f)**2;glow(ctx,b.x,b.y,80+60*f,'#ff85b390');
+ ctx.globalAlpha=1-f*f;
+ b.bits.forEach(({a,r,s,color},i)=>{
+ const x=b.x+cos(a)*r*k,y=b.y+sin(a)*r*k-36*f+26*f*f;
+ ctx.fillStyle=color;
+ if(i%2){ctx.save();ctx.translate(x,y);ctx.rotate(sin(a)*f*2);ctx.scale(s,s);
+ ctx.beginPath();ctx.moveTo(0,1);ctx.bezierCurveTo(-2,-.4,-.7,-1.5,0,-.65);ctx.bezierCurveTo(.7,-1.5,2,-.4,0,1);ctx.fill();ctx.restore()}
+ else star(ctx,x,y,s*1.4);
+ });
+ }
+ ctx.globalAlpha=1;
+}
+function heart(now){
+ const t=now-started;
+ if(t>=12000&&!complete){complete=true;main.classList.add('full')}
+ const beat=(t-12000)%2200;
+ const scale=complete?1+.028*exp(-(((beat-400)/160)**2))+.016*exp(-(((beat-780)/145)**2)):1;
+ for(const o of words){
+ const u=min(1,(t-o.delay)/2000);
+ if(u<=0)continue;
+ const k=1-(1-u)**3,arc=sin(u*PI)*(1-u)*size*.19;
+ let x=cx+o.x*k*scale+arc*cos(o.phase),y=cy+o.y*k*scale+arc*sin(o.phase);
+ const dt=(now-o.hit)/1000;
+ if(dt>=0&&dt<1){const bounce=sin(dt*16)*exp(-dt*5);x+=bounce*o.dx;y+=bounce*o.dy}
+ o.px=x;o.py=y;
+ const z=scale*(.22+.78*k);
+ ctx.globalAlpha=min(1,u*3);
+ ctx.drawImage(o.el,x-o.sw*z/2,y-o.sh*z/2,o.sw*z,o.sh*z);
+ }
+ ctx.globalAlpha=1;
+}
+let last=-100,dirty=false;
+function frame(now){
+ if(now-last>=32){background(now/1000);last=now}
+ if(started!==null||bursts.length||dirty){
+ ctx.clearRect(0,0,w,h);dirty=bursts.length>0;
+ if(started!==null)heart(now);
+ fireworks(now);
+ }
+ requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+function vibrate(){attempt(()=>tg.HapticFeedback.impactOccurred('light'))}
+function start(){
+ vibrate();complete=false;main.classList.remove('full');label.style.opacity=0;
+ layout();started=performance.now();again.hidden=false;main.classList.add('play');
+}
+function interact(e){
+ if(e.button>0)return;
+ if(again.contains(e.target)){start();return}
+ if(started===null){
+ if(openBtn.disabled||!intro.contains(e.target))return;
+ const b=openBtn.getBoundingClientRect();
+ burst(b.left+b.width/2,b.top+b.height/2,34);
+ intro.classList.add('done');setTimeout(()=>intro.hidden=true,720);start();return;
+ }
+ const x=e.clientX,y=e.clientY,now=performance.now();
+ vibrate();burst(x,y,17);
+ let best=Infinity,nearest;
+ for(const o of words){
+ if(o.px===undefined)continue;
+ const dx=o.px-x,dy=o.py-y,d=hypot(dx,dy);
+ const score=hypot(max(0,Math.abs(dx)-o.sw*.43),dy);
+ if(score<best){nearest=o;best=score}
+ const radius=size*.31;
+ if(d<radius){
+ const force=20*(1-d/radius)/max(1,d);
+ o.hit=now+d*1.35;o.dx=dx*force;o.dy=dy*force;
+ }
+ }
+ if(nearest&&best<size*.14){
+ label.textContent=nearest.text;label.style.opacity=1;clearTimeout(hide);
+ hide=setTimeout(()=>label.style.opacity=0,1900);
+ }
+}
+document.addEventListener('pointerdown',interact);
+document.addEventListener('click',e=>{if(!window.PointerEvent||e.detail===0&&e.target.closest('button'))interact(e)});
+</script>
+</body>
+</html>
